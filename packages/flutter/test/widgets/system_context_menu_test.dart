@@ -146,6 +146,49 @@ void main() {
   );
 
   testWidgets(
+    'can be shown when the selection is out of the bounds of the text',
+    (WidgetTester tester) async {
+      final controller = TextEditingController(text: 'one two three');
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _buildSystemContextMenuTestApp(
+          supportsShowingSystemContextMenu: true,
+          child: Center(
+            child: TestTextField(
+              controller: controller,
+              contextMenuBuilder: (BuildContext context, EditableTextState editableTextState) {
+                return SystemContextMenu.editableText(editableTextState: editableTextState);
+              },
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.byType(TestTextField));
+      await tester.pump();
+      final EditableTextState state = tester.state<EditableTextState>(find.byType(EditableText));
+      // The platform sends a selection that extends past the end of the text
+      // along with a text change.
+      state.updateEditingValue(
+        const TextEditingValue(
+          text: 'one two',
+          selection: TextSelection(baseOffset: 4, extentOffset: 13),
+        ),
+      );
+      // Let the RenderEditable catch up with the new text.
+      await tester.pump();
+      expect(controller.selection, const TextSelection(baseOffset: 4, extentOffset: 13));
+
+      expect(state.showToolbar(), true);
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      expect(find.byType(SystemContextMenu), findsOneWidget);
+    },
+    skip: kIsWeb, // [intended]
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
+  testWidgets(
     'can customize the menu items',
     (WidgetTester tester) async {
       final itemsReceived = <List<IOSSystemContextMenuItemData>>[];

@@ -666,8 +666,12 @@ class TextSelectionOverlay {
     // If the text changed between the current and previous frames then
     // widget.renderObject.getRectForComposingRange might fail. In cases where
     // the current frame is different from the previous we fall back to
-    // renderObject.preferredLineHeight.
-    if (renderObject.plainText == currText && _selection.isValid && !_selection.isCollapsed) {
+    // renderObject.preferredLineHeight. The same fallback is used when the
+    // selection is out of the bounds of the text.
+    if (renderObject.plainText == currText &&
+        _selection.isValid &&
+        !_selection.isCollapsed &&
+        _selection.end <= currText.length) {
       final String selectedGraphemes = _selection.textInside(currText);
       firstSelectedGraphemeExtent = selectedGraphemes.characters.first.length;
       startHandleRect = renderObject.getRectForComposingRange(
@@ -682,7 +686,10 @@ class TextSelectionOverlay {
     final int lastSelectedGraphemeExtent;
     Rect? endHandleRect;
     // See the explanation in _getStartGlyphHeight.
-    if (renderObject.plainText == currText && _selection.isValid && !_selection.isCollapsed) {
+    if (renderObject.plainText == currText &&
+        _selection.isValid &&
+        !_selection.isCollapsed &&
+        _selection.end <= currText.length) {
       final String selectedGraphemes = _selection.textInside(currText);
       lastSelectedGraphemeExtent = selectedGraphemes.characters.last.length;
       endHandleRect = renderObject.getRectForComposingRange(

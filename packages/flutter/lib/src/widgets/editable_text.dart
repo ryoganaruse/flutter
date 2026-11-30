@@ -2749,14 +2749,22 @@ class EditableTextState extends State<EditableText>
     }
   }
 
+  // The currently selected text, or the empty string if the selection is
+  // collapsed, invalid, or out of the bounds of the text.
+  String get _selectedText {
+    final TextEditingValue(:String text, :TextSelection selection) = textEditingValue;
+    if (!selection.isValid || selection.isCollapsed || selection.end > text.length) {
+      return '';
+    }
+    return selection.textInside(text);
+  }
+
   @override
   bool get lookUpEnabled {
     if (defaultTargetPlatform != TargetPlatform.iOS) {
       return false;
     }
-    return !widget.obscureText &&
-        !textEditingValue.selection.isCollapsed &&
-        textEditingValue.selection.textInside(textEditingValue.text).trim() != '';
+    return !widget.obscureText && _selectedText.trim().isNotEmpty;
   }
 
   @override
@@ -2765,9 +2773,7 @@ class EditableTextState extends State<EditableText>
       return false;
     }
 
-    return !widget.obscureText &&
-        !textEditingValue.selection.isCollapsed &&
-        textEditingValue.selection.textInside(textEditingValue.text).trim() != '';
+    return !widget.obscureText && _selectedText.trim().isNotEmpty;
   }
 
   @override
@@ -2775,9 +2781,7 @@ class EditableTextState extends State<EditableText>
     switch (defaultTargetPlatform) {
       case TargetPlatform.android:
       case TargetPlatform.iOS:
-        return !widget.obscureText &&
-            !textEditingValue.selection.isCollapsed &&
-            textEditingValue.selection.textInside(textEditingValue.text).trim() != '';
+        return !widget.obscureText && _selectedText.trim().isNotEmpty;
       case TargetPlatform.macOS:
       case TargetPlatform.fuchsia:
       case TargetPlatform.linux:
@@ -3226,10 +3230,16 @@ class EditableTextState extends State<EditableText>
     // widget.renderObject.getRectForComposingRange might fail. In cases where
     // the current frame is different from the previous we fall back to
     // renderObject.preferredLineHeight.
+    //
+    // The same fallback is used when the selection is out of the bounds of the
+    // text, because there are no selected glyphs to measure.
     final InlineSpan span = renderEditable.text!;
     final String prevText = span.toPlainText();
     final String currText = textEditingValue.text;
-    if (prevText != currText || !selection.isValid || selection.isCollapsed) {
+    if (prevText != currText ||
+        !selection.isValid ||
+        selection.isCollapsed ||
+        selection.end > currText.length) {
       return (
         startGlyphHeight: renderEditable.preferredLineHeight,
         endGlyphHeight: renderEditable.preferredLineHeight,

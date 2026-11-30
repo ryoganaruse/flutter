@@ -17232,6 +17232,55 @@ void main() {
     expect(tester.takeException(), null);
   });
 
+  testWidgets(
+    'does not throw when the selection is out of the bounds of the text',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: EditableText(
+            controller: controller,
+            showSelectionHandles: true,
+            autofocus: true,
+            focusNode: focusNode,
+            style: Typography.material2018().black.titleMedium!,
+            cursorColor: Colors.blue,
+            backgroundCursorColor: Colors.grey,
+            selectionControls: materialTextSelectionControls,
+            keyboardType: TextInputType.text,
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final EditableTextState state = tester.state<EditableTextState>(find.byType(EditableText));
+      // The platform sends a selection that extends past the end of the text
+      // along with a text change.
+      state.updateEditingValue(
+        const TextEditingValue(
+          text: 'hello',
+          selection: TextSelection(baseOffset: 2, extentOffset: 9),
+        ),
+      );
+      // Let the RenderEditable catch up with the new text.
+      await tester.pump();
+      expect(controller.text, 'hello');
+      expect(controller.selection, const TextSelection(baseOffset: 2, extentOffset: 9));
+
+      final double lineHeight = state.renderEditable.preferredLineHeight;
+      expect(state.getGlyphHeights(), (startGlyphHeight: lineHeight, endGlyphHeight: lineHeight));
+      expect(() => state.contextMenuAnchors, returnsNormally);
+      expect(state.lookUpEnabled, isFalse);
+      expect(state.searchWebEnabled, isFalse);
+      expect(state.shareEnabled, isFalse);
+
+      expect(state.showToolbar(), isTrue);
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    },
+    skip: kIsWeb, // [intended] the web shows its own context menu.
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
   testWidgets('does not crash when didChangeMetrics is called after unmounting', (
     WidgetTester tester,
   ) async {
